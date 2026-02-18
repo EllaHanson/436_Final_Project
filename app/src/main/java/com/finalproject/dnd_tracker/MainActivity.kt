@@ -14,6 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.finalproject.dnd_tracker.ui.theme.DnD_TrackerTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.finalproject.dnd_tracker.ui.ResourceCards
 
 
 class MainActivity : ComponentActivity() {
@@ -23,37 +27,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             val model: ResViewModel = viewModel()
             val resources = model.resources
+            val navController = rememberNavController()
+
 
             DnD_TrackerTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ResourceCards(
-                        resources = resources,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+
+                    NavHost(
+                        navController = navController,
+                        startDestination = "homePage"
+                    ) {
+                        composable("homePage") {
+                            ResourceCards(
+                                resources = resources,
+                                modifier = Modifier.padding(innerPadding),
+                                model = model
+                            )
+                        }
+                        composable("addCardPage") {
+                            Text("Page to add Cards")
+                        }
+                    }
+
+
                 }
             }
         }
 
-
-
-
     }
-}
-
-
-@Composable
-fun ResourceCards(
-    resources: List<Resource>,
-    modifier: Modifier
-) {
-    Column(
-        modifier = modifier.padding(16.dp)
-    ) {
-        Text("DnD Tracker")
-        resources.forEach { resource ->
-            Text("${resource.name}: ${resource.usesLeft} / ${resource.maxUses}")
-        }
-    }
-
-
 }
