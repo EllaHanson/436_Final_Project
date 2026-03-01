@@ -24,7 +24,7 @@ fun CharacterSelectScreen(
         Text(
             text = "Your Characters",
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 16.dp, top = 20.dp)
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(characters) { character ->

@@ -22,16 +22,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val model: ResViewModel = viewModel()
+            val resources = model.resourceOptions
             val navController = rememberNavController()
 
             DnD_TrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    AppNavHost(
-                        navController = navController,
-                        model = model,
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppNavHost(
+                    navController = navController,
+                    model = model,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }
@@ -59,7 +58,11 @@ fun AppNavHost(
         composable("resources/{characterId}") { backStackEntry ->
             val characterId = backStackEntry.arguments?.getString("characterId")?.toInt()
             val character = model.characters.first { it.id == characterId }
-            ResourceScreen(character = character)
+            ResourceScreen(
+                character = character,
+                model = model,
+                navController = navController
+            )
         }
     }
 }
