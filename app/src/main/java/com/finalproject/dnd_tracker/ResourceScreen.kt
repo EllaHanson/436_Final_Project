@@ -18,13 +18,14 @@ import com.finalproject.dnd_tracker.ui.HpCard
 import com.finalproject.dnd_tracker.ui.HpEditPopup
 import com.finalproject.dnd_tracker.ui.ResourceCards
 
-
 @Composable
 fun ResourceScreen(
     character: Character,
     model: ResViewModel,
     navController: NavHostController
-    ) {
+) {
+    // Look up the character live from the model so HP updates are reflected
+    val liveCharacter = model.characters.find { it.id == character.id } ?: character
 
     var showHpPopup by remember { mutableStateOf(false) }
     var deltaHp by remember { mutableStateOf(0) }
@@ -34,7 +35,7 @@ fun ResourceScreen(
     Scaffold(
         topBar = {
             DnDAppBar(
-                title = character.name,
+                title = liveCharacter.name,
                 canNavigateBack = true,
                 onUpClick = { navController.popBackStack() },
                 canAdd = true,
@@ -50,8 +51,8 @@ fun ResourceScreen(
                 .padding(16.dp)
         ) {
             HpCard(
-                currHp = character.currHp,
-                maxHp = character.maxHp,
+                currHp = liveCharacter.currHp,
+                maxHp = liveCharacter.maxHp,
                 onEdit = {
                     deltaHp = 0
                     isHealing = true
@@ -60,45 +61,40 @@ fun ResourceScreen(
             )
 
             Text(
-                text = character.characterClass,
+                text = liveCharacter.characterClass,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
             ResourceCards(
-                characterId = character.id,
-                resources = character.resources,
+                characterId = liveCharacter.id,
+                resources = liveCharacter.resources,
                 modifier = Modifier.fillMaxWidth(),
                 model = model
             )
-
         }
     }
 
     if (showHpPopup) {
         HpEditPopup(
             currNum = deltaHp,
-            onCurrNumChange = { newValue ->
-                deltaHp = newValue
-            },
+            onCurrNumChange = { newValue -> deltaHp = newValue },
             isHealing = isHealing,
             onIsHealingChange = { isHealing = it },
             onConfirm = {
-                model.changeCharHp(character.id, deltaHp, isHealing)
+                model.changeCharHp(liveCharacter.id, deltaHp, isHealing)
                 showHpPopup = false
             },
-            onDismiss = {
-                showHpPopup = false
-            }
+            onDismiss = { showHpPopup = false }
         )
     }
 
     if (showAddPopup) {
         AddCardPopup(
             resourceOpt = model.resourceOptions,
-            initSelected = character.resources,
-            onConfirm = { showAddPopup = false},
-            onDismiss = { showAddPopup = false}
+            initSelected = liveCharacter.resources,
+            onConfirm = { showAddPopup = false },
+            onDismiss = { showAddPopup = false }
         )
     }
 }

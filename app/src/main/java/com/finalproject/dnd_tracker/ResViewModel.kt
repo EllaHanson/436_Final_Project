@@ -1,35 +1,20 @@
 package com.finalproject.dnd_tracker
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.finalproject.dnd_tracker.data.DndDatabase
+import com.finalproject.dnd_tracker.data.DndRepository
+import kotlinx.coroutines.launch
 
-class ResViewModel : ViewModel() {
-    val characters = mutableStateListOf(
-        Character(
-            id = 0,
-            name = "Thorin",
-            characterClass = "Barbarian",
-            resources = listOf(
-                Resource(name = "Rage", usesLeft = 2, maxUses = 2)
-            ),
-            currHp = 18,
-            maxHp = 18
-        ),
-        Character(
-            id = 1,
-            name = "Elara",
-            characterClass = "Druid",
-            resources = listOf(
-                Resource(name = "Wildshape", usesLeft = 3, maxUses = 3),
-                Resource(name = "Channel Divinity", usesLeft = 1, maxUses = 2)
-            ),
-            currHp = 9,
-            maxHp = 12
-        )
-    )
+class ResViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = DndRepository(DndDatabase.getDatabase(application))
+
+    val characters = mutableStateListOf<Character>()
 
     var resourceOptions by mutableStateOf(
         listOf(
@@ -40,39 +25,37 @@ class ResViewModel : ViewModel() {
         )
     )
 
-    fun changeResUsesLeft(charId: Int, resName: String, newUsesLeft: Int) {
-        val character = characters[charId]
-
-        val newResourceCounts = character.resources.map { resource ->
-            if (resource.name == resName && newUsesLeft in 0..resource.maxUses) {
-                resource.copy(usesLeft = newUsesLeft)
-            } else {
-                resource
+    init {
+        viewModelScope.launch {
+            repository.prepopulateIfEmpty()
+            repository.characters.collect { dbCharacters ->
+                characters.clear()
+                characters.addAll(dbCharacters)
             }
         }
+    }
 
-        characters[charId] = character.copy(resources = newResourceCounts)
+    fun addCharacter(name: String, characterClass: String, maxHp: Int, resources: List<Resource>) {
+        viewModelScope.launch {
+            repository.addCharacter(name, characterClass, maxHp, resources)
+        }
     }
 
     fun changeCharHp(charId: Int, deltaHp: Int, isHealing: Boolean) {
-        val character = characters[charId]
-        val currHp = character.currHp
-
-        var newHp = currHp
-
-        if (isHealing) {
-            newHp = currHp + deltaHp
-            if (newHp > character.maxHp) {
-                newHp = character.maxHp
+        viewModelScope.launch {
+            val character = characters.find { it.id == charId } ?: return@launch
+            val newHp = if (isHealing) {
+                (character.currHp + deltaHp).coerceAtMost(character.maxHp)
+            } else {
+                (character.currHp - deltaHp).coerceAtLeast(0)
             }
-        } else {
-            newHp = currHp - deltaHp
-            if (newHp < 0) {
-                newHp = 0
-            }
+            repository.updateCharacterHp(charId, newHp)
         }
+    }
 
-        characters[charId] = character.copy(currHp = newHp)
-
+    fun changeResUsesLeft(charId: Int, resName: String, newUsesLeft: Int) {
+        viewModelScope.launch {
+            repository.updateResourceUses(charId, resName, newUsesLeft)
+        }
     }
 }
